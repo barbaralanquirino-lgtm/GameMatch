@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="synthwave">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameMatch — Recomendador de Jogos</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+</head>
+<body class="min-h-screen bg-base-100 text-base-content flex flex-col">
+
+    <!-- Navbar (Menu Superior) -->
+    <header class="navbar bg-base-200 shadow-md px-4 sm:px-8 sticky top-0 z-30">
+        <div class="flex-1 gap-2">
+            <span class="text-2xl">🎮</span>
+            <a href="#" class="text-xl font-bold tracking-tight text-primary">GameMatch</a>
+            <span class="badge badge-secondary badge-outline badge-sm hidden sm:inline-flex">Top 3 Personalizado</span>
+        </div>
+        <div class="flex-none flex items-center gap-2">
+            <button type="button" id="btn-abrir-listas" class="btn btn-outline btn-secondary btn-sm gap-1.5">
+                <span>📋 Minhas Listas</span>
+                <span id="contador-listas-badge" class="badge badge-xs badge-secondary">0</span>
+            </button>
+            <button type="button" id="btn-abrir-menu-api" class="btn btn-outline btn-primary btn-sm gap-2">
+                <span>🔑 Chave API</span>
+                <span id="status-api-badge" class="badge badge-xs badge-warning">Local</span>
+            </button>
+            <a href="#formulario" class="btn btn-ghost btn-sm hidden sm:inline-flex">Novo Perfil</a>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-10">
+
+        <!-- Hero -->
+        <section class="hero bg-base-200 rounded-box p-6 sm:p-10 shadow-lg border border-primary/20">
+            <div class="hero-content text-center p-0">
+                <div class="max-w-4xl space-y-3">
+                    <div class="badge badge-accent badge-outline">Recomendação Inteligente com IA</div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight">
+                        Descubra os <span class="text-primary">3 jogos ideais</span> para o seu momento
+                    </h1>
+                    <p class="text-base-content/80 text-sm sm:text-base">
+                        Preencha em 3 etapas simples: conte quem você é, seus gostos e veja os 3 jogos recomendados.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Formulário e Resultados em 3 Etapas -->
+        <section id="formulario" class="card bg-base-200 shadow-xl border border-base-300">
+            <div class="card-body p-6 sm:p-8 space-y-6">
+
+                <!-- Indicador de Etapas (DaisyUI Steps) -->
+                <div class="space-y-4 border-b border-base-300 pb-5">
+                    <ul class="steps w-full">
+                        <li id="step-ind-1" class="step step-primary font-semibold">Dados Pessoais</li>
+                        <li id="step-ind-2" class="step font-semibold">Seus Gostos</li>
+                        <li id="step-ind-3" class="step font-semibold">Seus 3 Jogos</li>
+                    </ul>
+                </div>
+
+                <!-- Alerta de Validação -->
+                <div id="form-alert" role="alert" class="alert alert-warning hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 shrink-0 stroke-current" fill="none" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span id="form-alert-text">Preencha os campos obrigatórios para continuar.</span>
+                </div>
+
+                <form id="perfil-form" class="space-y-6" novalidate>
+
+                    <!-- ETAPA 1: Dados Pessoais -->
+                    <div id="etapa-1" class="space-y-6">
+                        <div>
+                            <h2 class="card-title text-2xl">Etapa 1: Quem é você?</h2>
+                            <p class="text-sm text-base-content/70">Conte um pouco sobre você para ajustarmos faixa etária e momento.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <fieldset class="fieldset sm:col-span-2">
+                                <legend class="fieldset-legend text-sm font-semibold">Seu nome *</legend>
+                                <input
+                                    type="text"
+                                    id="nome"
+                                    name="nome"
+                                    placeholder="Ex.: Roubinson"
+                                    class="input input-bordered w-full"
+                                    required
+                                />
+                            </fieldset>
+
+                            <fieldset class="fieldset">
+                                <legend class="fieldset-legend text-sm font-semibold">Idade *</legend>
+                                <input
+                                    type="number"
+                                    id="idade"
+                                    name="idade"
+                                    min="5"
+                                    max="120"
+                                    placeholder="Ex.: 19"
+                                    class="input input-bordered w-full"
+                                    required
+                                />
+                                <p class="label text-xs text-base-content/60">Respeita classificação indicativa</p>
+                            </fieldset>
+                        </div>
+
+                        <fieldset class="fieldset">
+                            <legend class="fieldset-legend text-sm font-semibold">Conte um pouco sobre você e o que busca hoje</legend>
+                            <textarea
+                                id="sobre"
+                                name="sobre"
+                                rows="3"
+                                placeholder="Ex.: Tenho pouco tempo na semana, gosto de histórias emocionantes, mistérios e trilha sonora marcante, mas não curto jogos muito frustrantes..."
+                                class="textarea textarea-bordered w-full"
+                            ></textarea>
+                            <p class="label text-xs text-base-content/60">Dica: cite humor, tempo livre, nível de desafio ou se quer jogar sozinho ou em coop.</p>
+                        </fieldset>
+
+                        <div class="card-actions justify-end pt-2">
+                            <button type="button" id="btn-proxima-etapa" class="btn btn-primary btn-lg w-full sm:w-auto">
+                                Próxima etapa: Seus Gostos →
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ETAPA 2: Seus Gostos -->
+                    <div id="etapa-2" class="space-y-6 hidden">
+                        <div>
+                            <h2 class="card-title text-2xl">Etapa 2: Seus Gostos</h2>
+                            <p class="text-sm text-base-content/70">Quais gêneros, trilogias e autores combinam com você?</p>
+                        </div>
+
+                        <!-- Gêneros Preferidos -->
+                        <fieldset class="fieldset space-y-2">
+                            <legend class="fieldset-legend text-sm font-semibold">Gêneros que você mais curte * (escolha 1 ou mais)</legend>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3" id="generos-container">
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="RPG" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">RPG</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Ação e Aventura" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Ação / Aventura</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Terror e Suspense" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Terror / Suspense</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Puzzle e Estratégia" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Puzzle / Estratégia</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Sci-Fi" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Sci-Fi / Cyberpunk</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Fantasia" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Fantasia</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Indie e Narrativo" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Indie / Narrativo</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Simulação e Cozy" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Simulação / Cozy</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Mundo Aberto" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Mundo Aberto</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Plataforma e Metroidvania" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Plataforma / Metroidvania</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Sobrevivência e Crafting" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Sobrevivência / Crafting</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="FPS e Tiro" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">FPS / Tiro</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Corrida e Esportes" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Corrida / Esportes</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Luta e Beat 'em Up" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Luta / Beat 'em Up</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Roguelike e Roguelite" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Roguelike / Roguelite</span>
+                                </label>
+                                <label class="label cursor-pointer justify-start gap-2 bg-base-100 px-3 py-2.5 rounded-btn border border-base-300 hover:border-primary transition-colors">
+                                    <input type="checkbox" name="generos" value="Cooperativo e Multiplayer" class="checkbox checkbox-primary checkbox-sm" />
+                                    <span class="label-text font-medium">Cooperativo / Multiplayer</span>
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <!-- Trilogias e Obras -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <fieldset class="fieldset">
+                                <legend class="fieldset-legend text-sm font-semibold">Como você prefere a jornada?</legend>
+                                <select id="preferencia-trilogia" name="preferenciaTrilogia" class="select select-bordered w-full">
+                                    <option value="indiferente">Tanto faz, desde que seja bom</option>
+                                    <option value="trilogia">Adoro trilogias e sagas longas</option>
+                                    <option value="unico">Prefiro histórias fechadas (jogo único)</option>
+                                </select>
+                            </fieldset>
+
+                            <fieldset class="fieldset">
+                                <legend class="fieldset-legend text-sm font-semibold">Trilogia ou obra favorita (opcional)</legend>
+                                <input
+                                    type="text"
+                                    id="trilogia-favorita"
+                                    name="trilogiaFavorita"
+                                    list="sugestoes-trilogias"
+                                    placeholder="Ex.: The Witcher, Mass Effect, Senhor dos Anéis..."
+                                    class="input input-bordered w-full"
+                                />
+                                <datalist id="sugestoes-trilogias">
+                                    <option value="The Witcher"></option>
+                                    <option value="Mass Effect"></option>
+                                    <option value="Dark Souls"></option>
+                                    <option value="Batman Arkham"></option>
+                                    <option value="BioShock"></option>
+                                    <option value="Portal"></option>
+                                    <option value="Tomb Raider"></option>
+                                    <option value="O Senhor dos Anéis"></option>
+                                    <option value="Star Wars"></option>
+                                    <option value="Harry Potter"></option>
+                                </datalist>
+                            </fieldset>
+                        </div>
+
+                        <!-- Autor / Criador / Estúdio -->
+                        <fieldset class="fieldset">
+                            <legend class="fieldset-legend text-sm font-semibold">Autor, diretor ou estúdio que você admira (opcional)</legend>
+                            <input
+                                type="text"
+                                id="autor"
+                                name="autor"
+                                list="sugestoes-autores"
+                                placeholder="Ex.: Hidetaka Miyazaki, Hideo Kojima, Toby Fox, Studio Ghibli, Neil Gaiman..."
+                                class="input input-bordered w-full"
+                            />
+                            <datalist id="sugestoes-autores">
+                                <option value="Hideo Kojima"></option>
+                                <option value="Hidetaka Miyazaki"></option>
+                                <option value="Toby Fox"></option>
+                                <option value="Neil Druckmann"></option>
+                                <option value="CD Projekt Red"></option>
+                                <option value="Team Cherry"></option>
+                                <option value="Supergiant Games"></option>
+                                <option value="Studio Ghibli"></option>
+                                <option value="J.R.R. Tolkien"></option>
+                                <option value="Stephen King"></option>
+                                <option value="Agatha Christie"></option>
+                            </datalist>
+                            <p class="label text-xs text-base-content/60">Vale tanto criadores de jogos quanto autores de livros ou filmes!</p>
+                        </fieldset>
+
+                        <!-- Preferência de Idioma PT-BR -->
+                        <div class="bg-base-100 p-4 rounded-box border border-base-300 flex items-center justify-between gap-4">
+                            <div>
+                                <p class="text-sm font-semibold">🇧🇷 Priorizar jogos em Português (PT-BR)</p>
+                                <p class="text-xs text-base-content/60">Dá preferência a jogos com legendas ou dublagem em português.</p>
+                            </div>
+                            <input type="checkbox" id="priorizar-ptbr" name="priorizarPtBr" class="toggle toggle-primary" />
+                        </div>
+
+                        <!-- Botões da Etapa 2 -->
+                        <div class="card-actions justify-between pt-2 gap-3">
+                            <button type="button" id="btn-voltar-etapa" class="btn btn-outline">
+                                ← Voltar
+                            </button>
+                            <div class="flex flex-wrap gap-3 w-full sm:w-auto justify-end">
+                                <button type="button" id="btn-limpar" class="btn btn-ghost">Limpar</button>
+                                <button type="submit" id="btn-enviar" class="btn btn-primary btn-lg w-full sm:w-auto">
+                                    <span id="btn-spinner" class="loading loading-spinner loading-sm hidden"></span>
+                                    <span id="btn-texto">Descobrir meus 3 jogos</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </form>
+
+                <!-- ETAPA 3: Os 3 Jogos Recomendados -->
+                <div id="etapa-3" class="hidden space-y-6">
+                    <div class="alert alert-success shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 shrink-0 stroke-current" fill="none" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div>
+                            <h3 id="resultado-titulo" class="font-bold text-lg">Recomendações prontas!</h3>
+                            <div id="resultado-subtitulo" class="text-xs sm:text-sm opacity-90"></div>
+                        </div>
+                    </div>
+
+                    <div id="cards-jogos" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Cards inseridos via app.js -->
+                    </div>
+
+                    <div class="card-actions justify-between pt-2 gap-3">
+                        <button type="button" id="btn-voltar-gostos" class="btn btn-outline">
+                            ← Ajustar gostos
+                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="btn-copiar-top3" class="btn btn-accent btn-outline">
+                                📋 Copiar Top 3
+                            </button>
+                            <button type="button" id="btn-refazer" class="btn btn-secondary">
+                                Refazer do início
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Tela Menu de Configuração da Chave API (DaisyUI Modal) -->
+    <dialog id="modal-api" class="modal">
+        <div class="modal-box bg-base-200 border border-primary/40 space-y-4">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3">✕</button>
+            </form>
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🔑</span>
+                <h3 class="text-xl font-bold text-primary">Menu da Groq API</h3>
+            </div>
+            <p class="text-sm text-base-content/80">
+                Informe sua chave da <strong>Groq API</strong> para que a inteligência artificial (Llama 3.3 70B) gere as 3 recomendações.
+                A chave fica salva apenas localmente no seu navegador.
+            </p>
+            <fieldset class="fieldset">
+                <legend class="fieldset-legend text-sm font-semibold">Chave da Groq API</legend>
+                <input
+                    type="password"
+                    id="groq-key"
+                    placeholder="Cole sua chave gsk_..."
+                    class="input input-bordered w-full"
+                />
+                <p class="label text-xs text-base-content/60">Sem chave, o sistema usa o recomendador local automaticamente.</p>
+            </fieldset>
+            <div class="modal-action justify-between items-center">
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-secondary btn-sm">
+                    Obter chave grátis
+                </a>
+                <div class="flex gap-2">
+                    <button type="button" id="btn-remover-api" class="btn btn-ghost btn-sm text-error">Remover</button>
+                    <button type="button" id="btn-salvar-api" class="btn btn-primary btn-sm">Salvar chave</button>
+                </div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>fechar</button>
+        </form>
+    </dialog>
+
+    <!-- Modal de Detalhes do Jogo (DaisyUI) -->
+    <dialog id="modal-detalhes" class="modal">
+        <div class="modal-box max-w-3xl bg-base-200 border border-primary/30 space-y-4">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3">✕</button>
+            </form>
+            <div class="flex flex-col sm:flex-row gap-4 items-start">
+                <img id="modal-img" src="" alt="Capa do jogo" class="w-full sm:w-44 h-44 object-cover rounded-box bg-base-300 hidden" />
+                <div class="space-y-2 flex-1">
+                    <h3 id="modal-titulo" class="text-xl font-bold text-primary"></h3>
+                    <p id="modal-criador" class="text-xs text-base-content/70"></p>
+                    <div id="modal-badges" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+            <div class="bg-base-100 p-4 rounded-box border border-base-300 space-y-2">
+                <p class="text-xs font-semibold text-secondary uppercase tracking-wider">Sinopse detalhada (via API)</p>
+                <p id="modal-sinopse" class="text-sm text-base-content/90 leading-relaxed"></p>
+            </div>
+            <div id="modal-links" class="flex flex-wrap gap-2 justify-end pt-2"></div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>fechar</button>
+        </form>
+    </dialog>
+
+    <!-- Modal Minhas Listas (Já joguei/assisti, Gostei, Não gostei) -->
+    <dialog id="modal-listas" class="modal">
+        <div class="modal-box max-w-4xl bg-base-200 border border-secondary/40 space-y-5">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-3 top-3">✕</button>
+            </form>
+            <div>
+                <h3 class="text-xl font-bold text-secondary">📋 Minhas Listas de Jogos</h3>
+                <p class="text-xs sm:text-sm text-base-content/75 mt-1">
+                    Jogos em <strong>Não gostei</strong> nunca serão recomendados. Jogos em <strong>Já joguei / Assisti</strong> também ficam ocultos,
+                    <strong>exceto se você também marcar como Gostei</strong>.
+                </p>
+            </div>
+
+            <!-- Adicionar jogo manualmente -->
+            <div class="bg-base-100 p-4 rounded-box border border-base-300 space-y-3">
+                <p class="text-xs font-semibold uppercase tracking-wider text-primary">Adicionar jogo manualmente</p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input
+                        type="text"
+                        id="input-novo-jogo-lista"
+                        placeholder="Nome do jogo (ex.: Hollow Knight)"
+                        class="input input-bordered input-sm flex-1"
+                    />
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        <label class="label cursor-pointer gap-1.5">
+                            <input type="checkbox" id="chk-novo-jogado" class="checkbox checkbox-info checkbox-xs" />
+                            <span>Já joguei/assisti</span>
+                        </label>
+                        <label class="label cursor-pointer gap-1.5">
+                            <input type="checkbox" id="chk-novo-gostei" class="checkbox checkbox-success checkbox-xs" />
+                            <span>Gostei</span>
+                        </label>
+                        <label class="label cursor-pointer gap-1.5">
+                            <input type="checkbox" id="chk-novo-nao-gostei" class="checkbox checkbox-error checkbox-xs" />
+                            <span>Não gostei</span>
+                        </label>
+                    </div>
+                    <button type="button" id="btn-adicionar-lista" class="btn btn-primary btn-sm">Adicionar</button>
+                </div>
+            </div>
+
+            <!-- 3 Colunas de Listas -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-base-100 p-3 rounded-box border border-info/30 space-y-2">
+                    <h4 class="font-bold text-sm text-info flex items-center justify-between">
+                        <span>👁️ Já joguei / Assisti</span>
+                        <span id="count-jogados" class="badge badge-info badge-xs">0</span>
+                    </h4>
+                    <ul id="lista-jogados" class="space-y-1.5 text-xs max-h-56 overflow-y-auto"></ul>
+                </div>
+
+                <div class="bg-base-100 p-3 rounded-box border border-success/30 space-y-2">
+                    <h4 class="font-bold text-sm text-success flex items-center justify-between">
+                        <span>👍 Gostei</span>
+                        <span id="count-gostei" class="badge badge-success badge-xs">0</span>
+                    </h4>
+                    <ul id="lista-gostei" class="space-y-1.5 text-xs max-h-56 overflow-y-auto"></ul>
+                </div>
+
+                <div class="bg-base-100 p-3 rounded-box border border-error/30 space-y-2">
+                    <h4 class="font-bold text-sm text-error flex items-center justify-between">
+                        <span>👎 Não gostei</span>
+                        <span id="count-nao-gostei" class="badge badge-error badge-xs">0</span>
+                    </h4>
+                    <ul id="lista-nao-gostei" class="space-y-1.5 text-xs max-h-56 overflow-y-auto"></ul>
+                </div>
+            </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>fechar</button>
+        </form>
+    </dialog>
+
+    <!-- Toast de Confirmação (DaisyUI) -->
+    <div id="toast-copiado" class="toast toast-end toast-bottom z-50 hidden">
+        <div class="alert alert-success shadow-lg">
+            <span>📋 Top 3 copiado para a área de transferência!</span>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer footer-center bg-base-200 text-base-content/70 p-4 border-t border-base-300">
+        <aside>
+            <p>GameMatch • Projeto Aula 10 estilizado com DaisyUI v5</p>
+        </aside>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
